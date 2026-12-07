@@ -13,6 +13,7 @@ public class Main1 {
     static final String ADMIN_USERNAME = "Admin";
     static final String ADMIN_PASSWORD = "pass123";
 
+    static final double MAX_ALLOWANCE = 100000.00;
 
 
     // 2. MAIN PROGRAM
@@ -68,6 +69,7 @@ public class Main1 {
         String choice = "";
 
         while (!choice.equals("3")) {
+
             System.out.println("\n========== STUDENT ACCESS ==========");
             System.out.println("[1] Login");
             System.out.println("[2] Register");
@@ -102,11 +104,11 @@ public class Main1 {
             System.out.println("Student account limit reached.");
             return;
         }
+
         System.out.println("\n========== STUDENT REGISTRATION ==========");
 
         System.out.print("Enter full name: ");
-        // Trim the name and convert repeated spaces/tabs into one space.
-        String name = br.readLine().trim().replaceAll("\\s+", " ");
+        String name = cleanName(br.readLine());
 
         System.out.print("Create username: ");
         String username = br.readLine().trim();
@@ -118,6 +120,7 @@ public class Main1 {
             System.out.println("All fields are required.");
             return;
         }
+
         if (name.contains(",") || username.contains(",") || password.contains(",")) {
             System.out.println("Commas are not allowed.");
             return;
@@ -127,13 +130,16 @@ public class Main1 {
             System.out.println("Username and password must not contain spaces.");
             return;
         }
+
         if (findStudent(username) != null) {
             System.out.println("Username already exists.");
             return;
         }
+
         students[studentCount] = new StudentAccount(name, username, password);
 
         studentCount++;
+
         saveStudents();
 
         System.out.println("Registration successful!");
@@ -154,7 +160,7 @@ public class Main1 {
         StudentAccount student = findStudent(username);
 
         if (student != null && student.password.equals(password)) {
-            System.out.println("\nWelcome, " + student.name + "!");
+            System.out.println("\nWelcome, " + cleanName(student.name) + "!");
             studentMenu(student);
 
         } else {
@@ -169,7 +175,6 @@ public class Main1 {
     }
 
 
-
     // 4. STUDENT MENU
     static void studentMenu(StudentAccount student) throws IOException {
         String choice = "";
@@ -179,7 +184,7 @@ public class Main1 {
             System.out.println("\n======================================");
             System.out.println("             STUDENT MENU");
             System.out.println("======================================");
-            System.out.println("Student: " + student.name);
+            System.out.println("Student: " + cleanName(student.name));
             System.out.println("[1] Set Daily Allowance");
             System.out.println("[2] Add Daily Expenses");
             System.out.println("[3] View Expense Summary");
@@ -220,25 +225,32 @@ public class Main1 {
     }
 
 
-
     // 5. STUDENT FUNCTIONS
     // 5.1 SET DAILY ALLOWANCE
     static void setAllowance(StudentAccount student) throws IOException {
         System.out.println("\n========== SET DAILY ALLOWANCE ==========");
+
         double allowance;
 
         while (true) {
-            allowance = readDouble("Enter daily allowance (must be greater than 0): ");
+            allowance = readDouble("Enter daily allowance (1 - 100000): ");
 
-            if (allowance > 0 && !Double.isInfinite(allowance)) {
+            if (allowance <= 0) {
+                System.out.println("Allowance must be greater than zero.");
+
+            } else if (allowance > MAX_ALLOWANCE) {
+                System.out.printf("Allowance cannot exceed %.2f.%n", MAX_ALLOWANCE);
+
+            } else {
+
                 break;
             }
-
-            System.out.println("Allowance must be a valid amount greater than zero.");
         }
 
         student.allowance = allowance;
+
         saveStudents();
+
         System.out.println("Daily allowance updated successfully!");
     }
 
@@ -287,15 +299,20 @@ public class Main1 {
             System.out.println("Description cannot be empty or contain commas.");
             return;
         }
+
         double amount = readDouble("Enter expense amount: ");
 
-        if (amount <= 0 || Double.isNaN(amount) || Double.isInfinite(amount)) {
-            System.out.println("Amount must be a valid number greater than zero.");
+        if (amount <= 0) {
+            System.out.println("Expense amount must be greater than zero.");
             return;
         }
+
         student.expenses[student.expenseCount] = new Expense(category, description, amount);
+
         student.expenseCount++;
+
         saveExpenses();
+
         System.out.println("Expense added successfully!");
     }
 
@@ -303,14 +320,16 @@ public class Main1 {
     // 5.3 VIEW EXPENSE SUMMARY
     static void viewExpenseSummary(StudentAccount student) {
         System.out.println("\n========== EXPENSE SUMMARY ==========");
-        System.out.println("Student Name: " + student.name);
+        System.out.println("Student Name: " + cleanName(student.name));
         System.out.println("-------------------------------------");
 
         if (student.expenseCount == 0) {
             System.out.println("No expenses recorded.");
 
         } else {
-            System.out.printf("%-20s %-20s %10s%n", "Category", "Description", "Amount");
+            System.out.printf("%-20s %-20s %10s%n",
+                    "Category", "Description", "Amount");
+
             System.out.println("-------------------------------------");
 
             for (int i = 0; i < student.expenseCount; i++) {
@@ -322,7 +341,6 @@ public class Main1 {
                         expense.amount);
             }
         }
-
         System.out.println("-------------------------------------");
 
         System.out.printf("Total Expenses: %.2f%n", getTotalExpenses(student));
@@ -336,7 +354,7 @@ public class Main1 {
         double remaining = student.allowance - total;
 
         System.out.println("\n========== BUDGET STATUS ==========");
-        System.out.println("Student Name: " + student.name);
+        System.out.println("Student Name: " + cleanName(student.name));
         System.out.printf("Daily Allowance: %.2f%n", student.allowance);
         System.out.printf("Total Expenses: %.2f%n", total);
 
@@ -351,7 +369,6 @@ public class Main1 {
     }
 
 
-
     // 6. ADMIN LOGIN AND MENU
     // 6.1 ADMIN LOGIN
     static void adminLogin() throws IOException {
@@ -364,7 +381,6 @@ public class Main1 {
         String password = br.readLine().trim();
 
         if (username.equals(ADMIN_USERNAME) && password.equals(ADMIN_PASSWORD)) {
-
             System.out.println("\nAdmin login successful!");
             adminMenu();
 
@@ -376,7 +392,6 @@ public class Main1 {
 
     // 6.2 ADMIN MENU
     static void adminMenu() throws IOException {
-
         String choice = "";
 
         while (!choice.equals("5")) {
@@ -422,7 +437,6 @@ public class Main1 {
     }
 
 
-
     // 7. ADMIN FUNCTIONS
     // 7.1 VIEW STUDENT RECORDS
     static void viewStudentRecords() {
@@ -437,7 +451,7 @@ public class Main1 {
             StudentAccount student = students[i];
 
             System.out.println("\nStudent #" + (i + 1));
-            System.out.println("Name: " + student.name);
+            System.out.println("Name: " + cleanName(student.name));
             System.out.println("Username: " + student.username);
             System.out.printf("Daily Allowance: %.2f%n", student.allowance);
         }
@@ -455,12 +469,14 @@ public class Main1 {
 
         for (int i = 0; i < studentCount; i++) {
             StudentAccount student = students[i];
-            System.out.println("\nStudent: " + student.name);
+
+            System.out.println("\nStudent: " + cleanName(student.name));
 
             if (student.expenseCount == 0) {
                 System.out.println("No expenses recorded.");
 
             } else {
+
                 for (int j = 0; j < student.expenseCount; j++) {
                     Expense expense = student.expenses[j];
 
@@ -469,6 +485,7 @@ public class Main1 {
                             expense.description,
                             expense.amount);
                 }
+
                 System.out.printf("Total Expenses: %.2f%n", getTotalExpenses(student));
             }
         }
@@ -490,7 +507,7 @@ public class Main1 {
             double total = getTotalExpenses(student);
             double remaining = student.allowance - total;
 
-            System.out.println("\nStudent: " + student.name);
+            System.out.println("\nStudent: " + cleanName(student.name));
             System.out.printf("Allowance: %.2f%n", student.allowance);
             System.out.printf("Expenses: %.2f%n", total);
 
@@ -541,36 +558,40 @@ public class Main1 {
     }
 
 
-
     // 8. CALCULATIONS AND SEARCHING
     // 8.1 CALCULATE TOTAL EXPENSES
     static double getTotalExpenses(StudentAccount student) {
-
         double total = 0;
-
         for (int i = 0; i < student.expenseCount; i++) {
             total += student.expenses[i].amount;
         }
+
         return total;
     }
 
 
     // 8.2 FIND STUDENT BY USERNAME
     static StudentAccount findStudent(String username) {
-
         for (int i = 0; i < studentCount; i++) {
+
             if (students[i] != null && students[i].username.equalsIgnoreCase(username.trim())) {
                 return students[i];
             }
         }
-
         return null;
     }
 
 
-
     // 9. INPUT VALIDATION
-    // READ A VALID NUMBER
+    // 9.1 CLEAN STUDENT NAME
+    static String cleanName(String name) {
+        return name.replace('\u00A0', ' ')
+                .replaceAll("\\s+", " ")
+                .trim();
+    }
+
+
+    // 9.2 READ A VALID NUMBER
     static double readDouble(String message) throws IOException {
 
         while (true) {
@@ -578,27 +599,36 @@ public class Main1 {
             String input = br.readLine().trim();
 
             try {
-                return Double.parseDouble(input);
+                double number = Double.parseDouble(input);
+
+                if (Double.isNaN(number) || Double.isInfinite(number)) {
+                    System.out.println("Invalid input. Please enter a valid number.");
+                    continue;
+                }
+                return number;
 
             } catch (NumberFormatException e) {
-                System.out.println("Invalid number. Please try again.");
+                System.out.println("Invalid input. Please enter a valid number.");
             }
         }
     }
 
 
-
     // 10. CSV FILE HANDLING
     // 10.1 SAVE STUDENT RECORDS
     static void saveStudents() {
+
         try (PrintWriter writer = new PrintWriter(new FileWriter(STUDENT_FILE))) {
+
             for (int i = 0; i < studentCount; i++) {
                 StudentAccount student = students[i];
-                writer.println(student.name + ","
+
+                writer.println(cleanName(student.name) + ","
                         + student.username
                         + "," + student.password
                         + "," + student.allowance);
             }
+
         } catch (IOException e) {
             System.out.println("Error saving student records: " + e.getMessage());
         }
@@ -623,18 +653,16 @@ public class Main1 {
             int lineNumber = 0;
 
             while ((line = reader.readLine()) != null && studentCount < students.length) {
+
                 lineNumber++;
 
-                // Remove extra spaces and UTF-8 BOM
                 line = line.replace("\uFEFF", "").trim();
 
                 if (line.isEmpty()) {
                     continue;
                 }
-
                 String[] data = line.split(",", -1);
 
-                // Skip the CSV header if present
                 if (lineNumber == 1 && data[0].trim().equalsIgnoreCase("name")) {
                     continue;
                 }
@@ -645,7 +673,7 @@ public class Main1 {
                 }
 
                 try {
-                    String name = data[0].trim().replaceAll("\\s+", " ");
+                    String name = cleanName(data[0]);
                     String username = data[1].trim();
                     String password = data[2].trim();
 
@@ -661,7 +689,6 @@ public class Main1 {
                         continue;
                     }
 
-                    // Prevent duplicate usernames
                     if (findStudent(username) != null) {
                         System.out.println("Duplicate username skipped: " + username);
                         continue;
@@ -673,9 +700,6 @@ public class Main1 {
 
                     students[studentCount] = student;
                     studentCount++;
-
-                    // Do not display student names/usernames during startup.
-                    // The admin can view them through Admin > View Student Records.
 
                 } catch (NumberFormatException e) {
                     System.out.println("Invalid allowance on line " + lineNumber);
@@ -722,13 +746,13 @@ public class Main1 {
     // 10.4 LOAD EXPENSE RECORDS
     static void loadExpenses() {
         File file = new File(EXPENSE_FILE);
+
         if (!file.exists()) {
             System.out.println("expenses.csv does not exist yet.");
             return;
         }
 
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
-
             String line;
             int lineNumber = 0;
 
@@ -744,24 +768,29 @@ public class Main1 {
 
                 String[] data = line.split(",", -1);
 
-                // Skip header if present
                 if (lineNumber == 1
                         && data[0].trim().equalsIgnoreCase("username")) {
                     continue;
                 }
 
                 if (data.length == 4) {
+
                     String username = data[0].trim();
                     String category = data[1].trim();
                     String description = data[2].trim();
 
                     StudentAccount student = findStudent(username);
 
-                    if (student != null
-                            && student.expenseCount < student.expenses.length) {
+                    if (student != null && student.expenseCount < student.expenses.length) {
 
                         try {
                             double amount = Double.parseDouble(data[3].trim());
+
+                            if (amount <= 0 || Double.isNaN(amount) || Double.isInfinite(amount)) {
+                                System.out.println("Skipping invalid expense record.");
+
+                                continue;
+                            }
 
                             student.expenses[student.expenseCount] = new Expense(category, description, amount);
                             student.expenseCount++;
@@ -787,6 +816,7 @@ public class Main1 {
     // 11. CLASSES
     // 11.1 STUDENT ACCOUNT CLASS
     static class StudentAccount {
+
         String name;
         String username;
         String password;
@@ -798,7 +828,7 @@ public class Main1 {
 
         StudentAccount(String name, String username, String password) {
 
-            this.name = name;
+            this.name = cleanName(name);
             this.username = username;
             this.password = password;
 
